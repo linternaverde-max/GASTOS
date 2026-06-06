@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GastoFlujo - Organizador de Gastos Personales</title>
+  <meta name="description" content="Organiza tus finanzas personales, controla tu presupuesto y visualiza tus gastos con gráficos interactivos y modernos.">
+  <!-- Google Fonts: Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="logo-container">
+        <div class="logo-icon">
+          <i class="fa-solid fa-wallet"></i>
+        </div>
+        <div class="logo-text">
+          <h1>GastoFlujo</h1>
+          <p>Control Financiero Inteligente</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button id="export-csv-btn" class="btn btn-secondary" title="Exportar gastos a CSV">
+          <i class="fa-solid fa-file-csv"></i> Exportar CSV
+        </button>
+        <button id="theme-toggle" class="theme-toggle-btn" title="Cambiar tema">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- DASHBOARD OVERVIEW -->
+    <section class="dashboard-summary">
+      <!-- Budget Card -->
+      <div class="summary-card budget-card">
+        <div class="card-icon">
+          <i class="fa-solid fa-piggy-bank"></i>
+        </div>
+        <div class="card-info">
+          <h3>Presupuesto Mensual</h3>
+          <div class="budget-display">
+            <span id="budget-amount">$0.00</span>
+            <button id="edit-budget-btn" class="edit-btn-inline" title="Editar Presupuesto">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+          </div>
+          <!-- Budget Inline Form (Hidden by default) -->
+          <form id="budget-form" class="budget-form hidden">
+            <input type="number" id="budget-input" min="0" step="0.01" placeholder="Ej. 10000">
+            <button type="submit" class="btn-check"><i class="fa-solid fa-check"></i></button>
+            <button type="button" id="cancel-budget-btn" class="btn-cancel"><i class="fa-solid fa-xmark"></i></button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Spent Card -->
+      <div class="summary-card spent-card">
+        <div class="card-icon">
+          <i class="fa-solid fa-receipt"></i>
+        </div>
+        <div class="card-info">
+          <h3>Total Gastado</h3>
+          <p id="total-spent">$0.00</p>
+        </div>
+      </div>
+
+      <!-- Remaining Card -->
+      <div class="summary-card balance-card" id="balance-card-el">
+        <div class="card-icon">
+          <i class="fa-solid fa-scale-balanced"></i>
+        </div>
+        <div class="card-info">
+          <h3>Saldo Restante</h3>
+          <p id="remaining-balance">$0.00</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- BUDGET PROGRESS BAR -->
+    <div class="progress-container">
+      <div class="progress-header">
+        <span>Progreso del Presupuesto</span>
+        <span id="progress-percentage">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+    </div>
+
+    <!-- MAIN APP CONTENT GRID -->
+    <main class="app-main-grid">
+      
+      <!-- LEFT SECTION: ADD EXPENSE & CHARTS -->
+      <section class="left-section">
+        
+        <!-- Form Card -->
+        <div class="dashboard-box form-box">
+          <h2 class="box-title"><i class="fa-solid fa-plus"></i> Registrar Nuevo Gasto</h2>
+          <form id="expense-form" class="expense-form">
+            <input type="hidden" id="edit-expense-id">
+            
+            <div class="form-group">
+              <label for="expense-title">Concepto / Título</label>
+              <div class="input-wrapper">
+                <i class="fa-solid fa-pen-nib input-icon"></i>
+                <input type="text" id="expense-title" required placeholder="Ej. Despensa semanal">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="expense-amount">Monto ($)</label>
+                <div class="input-wrapper">
+                  <i class="fa-solid fa-dollar-sign input-icon"></i>
+                  <input type="number" id="expense-amount" min="0.01" step="0.01" required placeholder="0.00">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="expense-date">Fecha</label>
+                <div class="input-wrapper">
+                  <i class="fa-solid fa-calendar-days input-icon"></i>
+                  <input type="date" id="expense-date" required>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="expense-category">Categoría</label>
+              <div class="input-wrapper">
+                <i class="fa-solid fa-tags input-icon"></i>
+                <select id="expense-category" required>
+                  <option value="" disabled selected>Selecciona una categoría</option>
+                  <option value="Comida">🍔 Comida</option>
+                  <option value="Transporte">🚗 Transporte</option>
+                  <option value="Servicios">💡 Servicios (Luz, Internet, etc.)</option>
+                  <option value="Entretenimiento">🎬 Entretenimiento</option>
+                  <option value="Salud">🏥 Salud / Farmacia</option>
+                  <option value="Compras">🛍️ Compras / Ropa</option>
+                  <option value="Otros">📦 Otros</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="expense-notes">Notas adicionales (Opcional)</label>
+              <div class="input-wrapper">
+                <i class="fa-solid fa-note-sticky input-icon-textarea"></i>
+                <textarea id="expense-notes" rows="2" placeholder="Detalles extra del gasto..."></textarea>
+              </div>
+            </div>
+
+            <button type="submit" id="submit-expense-btn" class="btn btn-primary btn-block">
+              <i class="fa-solid fa-circle-plus"></i> <span id="submit-btn-text">Agregar Gasto</span>
+            </button>
+            <button type="button" id="cancel-edit-btn" class="btn btn-danger btn-block hidden">
+              Cancelar Edición
+            </button>
+          </form>
+        </div>
+
+        <!-- Charts Container -->
+        <div class="dashboard-box charts-box">
+          <h2 class="box-title"><i class="fa-solid fa-chart-pie"></i> Visualización de Datos</h2>
+          
+          <div class="charts-wrapper">
+            <div class="chart-container doughnut-chart">
+              <h3>Gastos por Categoría</h3>
+              <div class="canvas-holder">
+                <canvas id="categoryChart"></canvas>
+              </div>
+            </div>
+            <div class="chart-container bar-chart">
+              <h3>Evolución de Gastos (Diario)</h3>
+              <div class="canvas-holder">
+                <canvas id="trendChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT SECTION: EXPENSE HISTORY -->
+      <section class="right-section">
+        
+        <div class="dashboard-box history-box">
+          <div class="history-header">
+            <h2 class="box-title"><i class="fa-solid fa-list-ul"></i> Historial de Gastos</h2>
+            <span id="expenses-count" class="badge">0 gastos</span>
+          </div>
+
+          <!-- Filters Section -->
+          <div class="filters-container">
+            <div class="search-wrapper">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input type="text" id="search-input" placeholder="Buscar gasto por concepto...">
+            </div>
+            
+            <div class="filter-controls">
+              <div class="filter-group">
+                <label for="filter-category"><i class="fa-solid fa-filter"></i></label>
+                <select id="filter-category">
+                  <option value="all">Todas las Categorías</option>
+                  <option value="Comida">Comida</option>
+                  <option value="Transporte">Transporte</option>
+                  <option value="Servicios">Servicios</option>
+                  <option value="Entretenimiento">Entretenimiento</option>
+                  <option value="Salud">Salud</option>
+                  <option value="Compras">Compras</option>
+                  <option value="Otros">Otros</option>
+                </select>
+              </div>
+
+              <div class="filter-group">
+                <label for="sort-by"><i class="fa-solid fa-sort"></i></label>
+                <select id="sort-by">
+                  <option value="date-desc">Fecha: Más reciente</option>
+                  <option value="date-asc">Fecha: Más antiguo</option>
+                  <option value="amount-desc">Monto: Mayor a menor</option>
+                  <option value="amount-asc">Monto: Menor a mayor</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Expenses List -->
+          <div class="expenses-list-wrapper">
+            <div id="no-expenses" class="no-data-msg">
+              <i class="fa-solid fa-face-meh"></i>
+              <p>No se encontraron gastos registrados.</p>
+            </div>
+            <div id="expenses-list" class="expenses-list">
+              <!-- Dynamically populated via JS -->
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Notification Banner -->
+  <div id="notification-toast" class="toast hidden">
+    <i class="fa-solid fa-circle-check toast-icon"></i>
+    <span id="toast-message">Gasto guardado correctamente</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
